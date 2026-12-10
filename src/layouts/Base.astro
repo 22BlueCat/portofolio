@@ -2,7 +2,7 @@
 const {
   title = 'Flaviu Muresanu (Mure) | games, video, content',
   description = 'Game design student at ITU Copenhagen. Games, video editing, social media, editorial and research.',
-  image = '/images/me.webp',
+  image = '/og.jpg',
 } = Astro.props;
 ---
 <html lang="en">
@@ -15,6 +15,9 @@ const {
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     {Astro.site && <meta property="og:image" content={new URL(image, Astro.site).href} />}
+    <meta property="og:type" content="website" />
+    {Astro.site && <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site).href} />}
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#EEF0FF" />
   </head>
   <body>
