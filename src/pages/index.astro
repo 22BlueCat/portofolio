@@ -1,11 +1,200 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
+import Base from '../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+import { CATEGORIES } from '../content.config';
+import { CAT_COLOR } from '../categories';
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+const projects = (await getCollection('projects')).sort((a, b) => Number(b.data.featured) - Number(a.data.featured) || a.data.order - b.data.order);
+const count = (c: string) => projects.filter((p) => p.data.category === c).length;
+const categories = CATEGORIES.filter((c) => count(c) > 0);
+import sharp from 'sharp';
+const dims: Record<string, { w?: number; h?: number }> = {};
+for (const p of projects) if (p.data.cover) { const m = await sharp(`public${p.data.cover}`).metadata(); dims[p.id] = { w: m.width, h: m.height }; }
+const slug = (c: string) => c.toLowerCase().replace(/[^a-z]+/g, '-');
+const posInCat = (p: any) => projects.filter((q) => q.data.category === p.data.category).indexOf(p);
+// The work filter is pure CSS: each category is a link to its own anchor, and :target picks it. No JavaScript.
+const filterCss = categories.map((c) => {
+  const id = `#w-${slug(c)}`;
+  return `.work:has(${id}:target) .card:not([data-cat="${c}"]){display:none}
+.work:has(${id}:target) .card{animation:deal .35s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(var(--n)*45ms)}
+.work:has(${id}:target) .card[data-pin]{order:-1}
+.work:has(${id}:target) .filters a[href="${id}"]{background:var(--c);color:#fff}`;
+}).join('\n') + `\n.work:not(:has(.anchor:target)) .filters a[href="#work"]{background:var(--ink);color:#fff}`;
+
+
+const jobs = [
+  { when: 'Nov 2025 to Jun 2026', what: 'Social Media Manager', where: "Dr. Buduru's Dental Clinic" },
+  { when: 'Oct 2024 to Jun 2025', what: 'Student Production Assistant', where: 'Prima TV & Prima Sport TV' },
+  { when: 'Jan 2024 to Jun 2024', what: 'Media Production Intern', where: 'TVR' },
+  { when: '2021 to 2025', what: 'Video Editor & Content Creator', where: 'Freelance' },
+  { when: 'Oct 2022 to Jun 2025', what: 'Volunteer & Financial Coordinator', where: 'StudPAC' },
+  { when: '2024 to 2025', what: 'Volunteer, then main coordinator', where: 'Logiscool, Cluj-Napoca' },
+];
+const other = [
+  { what: 'Main coordinator, MindSpark 2024', where: 'StudPAC, Cluj-Napoca' },
+  { what: "Summer camp volunteer and group leader", where: 'Church, Cluj-Napoca, 2019 and 2023' },
+  { what: 'Sound technician', where: 'Church live stream 2022 to 2026, school events 2015 to 2019' },
+  { what: 'Event waiter & decor', where: 'Weddings and private events' },
+  { what: 'Cashier & merch stock', where: 'UNTOLD Festival' },
+  { what: 'Store assistant', where: 'Mega Image' },
+];
+const school = [
+  { when: '2026 to now', what: 'MSc in Games, Design Track', where: 'IT University of Copenhagen' },
+  { when: '2023 to 2026', what: 'BA in Digital Media', where: 'Babeș-Bolyai University, Cluj' },
+  { when: '2019 to 2023', what: 'Economic Activities Technician', where: '„Iulian Pop” Economic College' },
+];
 ---
+<Base>
+  <section class="hero">
+    <div class="hero-text">
+      <h1>Hi, I'm Flaviu.</h1>
+      <p class="lead">I get bored fast, so I learned everything. Streaming, editing, TV, social media and now games, as a master's student at ITU in Copenhagen.</p>
+      <p class="pick">Pick what you want to see.</p>
+      <div class="skills">
+        {categories.map((c, i) => (
+          <a href={`#w-${slug(c)}`} class="skill" style={`--c:${CAT_COLOR[c]};--i:${i}`}>{c}</a>
+        ))}
+      </div>
+    </div>
+    <div class="me-wrap">
+      <img src="/images/me.webp" alt="Flaviu Muresanu" class="me" width="340" height="425" fetchpriority="high" />
+      <span class="sticker">aka Mure</span>
+    </div>
+  </section>
 
-<Layout>
-	<Welcome />
-</Layout>
+  <h2 id="about">About</h2>
+  <div class="about">
+    <div class="box b-hi" style="--bg:#fff;--r:-1deg"><h3>Also known as Mure</h3><p>My name is Flaviu, but most people call me Mure. I'm from Romania, and now I'm doing a master's in Games at the IT University of Copenhagen.</p></div>
+    <div class="box b-media" style="--bg:#FF6FB5;--r:1deg"><h3>Media since 15</h3><p>I started making content at 15. I streamed on Twitch, edited videos for YouTubers, reviewed vinyls on TikTok, drew an animation by hand frame by frame and made an AI music video in 24 hours. I like every kind of media, and I'm good at most of them.</p></div>
+    <div class="box b-work" style="--bg:#2EC4A0;--r:.5deg"><h3>What I can do</h3><p>I studied economics in high school and digital media at university, so I'm comfortable with both the creative side and the numbers. I can film with studio cameras, edit video, mix live sound, interview people, write copy, take photos, plan a budget and pitch an idea. I've worked in TV crews, game teams, student associations and a startup, and I like being the one who fills whatever gap the team has.</p></div>
+    <div class="box b-games" style="--bg:#6C4CF5;--fg:#fff;--r:-1deg"><h3>Why games</h3><p>When I was 8, I wanted to grow up and make The Sims. For years I did nothing about it. Then life brought me to a master's in games, and I don't want to waste the chance. I'm a generalist. I know a decent amount about design, art, video, sound and organising people, and I can step into almost any role on a team.</p></div>
+    <div class="box b-now" style="--bg:#FFD23F;--r:1.5deg"><h3>What I'm after</h3><p>A student job in Copenhagen. Games, media, marketing or something completely different, I'm open to all of it. <a href="#contact">Say hi.</a></p></div>
+    <div class="box b-off" style="--bg:#fff;--r:-.5deg"><h3>Off the clock</h3><p>I collect vinyls and listen to music all the time. I played the trumpet in a brass band for 6 years and American football for 9. I also have four cats back in Romania.</p></div>
+  </div>
+
+  <section class="work">
+  <h2 id="work">Work</h2>
+  {categories.map((c) => <span id={`w-${slug(c)}`} class="anchor"></span>)}
+  <div class="filters">
+    <a href="#work">Everything <span>{projects.length}</span></a>
+    {categories.map((c) => <a href={`#w-${slug(c)}`} style={`--c:${CAT_COLOR[c]}`}>{c} <span>{count(c)}</span></a>)}
+  </div>
+  <div class="grid">
+    {projects.map((p) => (
+      <a href={`/projects/${p.id}/`} class="card" data-cat={p.data.category} data-pin={p.data.pinned ? "1" : undefined} style={`--c:${CAT_COLOR[p.data.category]};--n:${posInCat(p)}`}>
+        <div class="thumb">
+          {p.data.cover ? <img src={p.data.cover} alt="" loading="lazy" decoding="async" width={dims[p.id].w} height={dims[p.id].h} /> : <span class="thumb-title">{p.data.title}</span>}
+        </div>
+        <div class="card-body">
+          <span class="tag">{p.data.category}</span>
+          <h3>{p.data.title}</h3>
+          <p class="mute small">{p.data.where}, {p.data.year}</p>
+          <p class="small">{p.data.summary}</p>
+        </div>
+      </a>
+    ))}
+  </div>
+
+
+
+  </section>
+
+  <h2 id="cv">CV</h2>
+  <div class="cv">
+    <div class="panel">
+      <h3>Experience</h3>
+      {jobs.map((j) => <p><b>{j.what}</b><br />{j.where}<br /><span class="mute small">{j.when}</span></p>)}
+      <h3>Also</h3>
+      {other.map((j) => <p><b>{j.what}</b><br />{j.where}</p>)}
+    </div>
+    <div class="panel">
+      <h3>Education</h3>
+      {school.map((j) => <p><b>{j.what}</b><br />{j.where}<br /><span class="mute small">{j.when}</span></p>)}
+      <h3>Tools</h3>
+      <p>Premiere Pro, After Effects, Photoshop, InDesign, Figma, Unity, PuzzleScript, Playdate SDK, EyeJack, Midjourney, Sora, Runway, Tableau, Excel, live sound desks</p>
+      <h3>Certificates</h3>
+      <p><b>IELTS Academic 7.5</b> (C1), 2026<br /><a href="https://skillshop.exceedlms.com/student/award/jYEh2J65khJNU7Z9XAxM7xZB" target="_blank">Fundamentals of Digital Marketing</a>, Google, 2025<br />Erasmus+ Youth Exchange "JOMO", Spain (Youthpass), 2024<br />Private-sector fundraising (Next FR), ANOSR, 2024</p>
+      <h3>Languages</h3>
+      <p>Romanian, native<br />English, C1 (IELTS 7.5)<br />French, A1<br />Danish, learning now</p>
+      <p><a href="/cv.pdf" class="btn">Download my CV</a></p>
+    </div>
+  </div>
+
+  <section id="contact" class="contact">
+    <h2>Let's make something.</h2>
+    <p class="lead">Student jobs, game jams, freelance editing or just a coffee in Copenhagen.</p>
+    <p class="contact-links">
+      <a href="mailto:muresanuflaviu22@gmail.com" class="btn">muresanuflaviu22@gmail.com</a>
+      <a href="https://www.linkedin.com/in/flaviu-muresanu-502776294/" class="btn alt">LinkedIn</a>
+    </p>
+  </section>
+</Base>
+
+<style is:inline set:html={filterCss}></style>
+
+<style>
+  .hero { display:grid; grid-template-columns:1.4fr 1fr; gap:56px; align-items:center; padding:48px 0 20px; }
+  .lead { font-size:1.25rem; max-width:34em; margin-top:22px; }
+  .pick { margin-top:34px; font-weight:700; }
+  .skills { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+  .skill { text-decoration:none; font-weight:700; padding:8px 16px; border:var(--border); border-radius:999px; background:var(--c); color:#fff; box-shadow:3px 3px 0 var(--ink);
+    animation:pop .45s cubic-bezier(.3,1.6,.5,1) both; animation-delay:calc(var(--i) * 70ms + 200ms); transition:transform .08s, box-shadow .08s; }
+  .skill:hover { transform:translate(2px,2px) rotate(-2deg); box-shadow:1px 1px 0 var(--ink); }
+  @keyframes pop { from { transform:scale(0) rotate(-12deg); opacity:0; } }
+  .me-wrap { position:relative; justify-self:center; }
+  .me { width:100%; max-width:340px; aspect-ratio:4/5; object-fit:cover; border:var(--border); border-radius:22px; box-shadow:10px 10px 0 var(--grape); transform:rotate(2deg); background:var(--lemon); }
+  .sticker { position:absolute; left:-24px; bottom:28px; background:var(--lemon); border:var(--border); border-radius:12px; padding:6px 14px; font-weight:800; transform:rotate(-6deg); box-shadow:3px 3px 0 var(--ink); }
+
+  .filters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:32px; }
+  .filters a { font-weight:600; font-size:15px; padding:6px 14px; border:2px solid var(--ink); border-radius:999px; background:#fff; color:var(--ink); cursor:pointer; text-decoration:none; user-select:none; }
+  .filters a span { opacity:.55; margin-left:3px; }
+  .work { position:relative; }
+  .anchor { position:absolute; top:0; left:0; scroll-margin-top:20px; }
+  .skill { cursor:pointer; user-select:none; }
+  
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:34px 28px; }
+  .card { text-decoration:none; background:#fff; border:var(--border); border-radius:18px; box-shadow:var(--shadow); overflow:hidden; display:flex; flex-direction:column; transition:transform .1s, box-shadow .1s; }
+  @keyframes deal { from { opacity:0; transform:translateY(14px) scale(.96); } }
+  .card:hover { transform:translate(-3px,-3px); box-shadow:8px 8px 0 var(--c); }
+  .card:active { transform:translate(4px,4px); box-shadow:0 0 0 var(--ink); }
+  .thumb { position:relative; aspect-ratio:16/10; background:var(--c); border-bottom:var(--border); display:grid; place-items:center; overflow:hidden; }
+  .thumb img { width:100%; height:100%; object-fit:cover; }
+  .thumb-title { color:#fff; font-weight:800; font-stretch:75%; font-size:2.4rem; line-height:.95; padding:20px; text-align:center; text-shadow:3px 3px 0 var(--ink); }
+  .tag { display:inline-block; align-self:flex-start; width:fit-content; margin-bottom:10px; background:var(--c); color:#fff; font-size:13px; font-weight:700; padding:3px 10px; border:2px solid var(--ink); border-radius:999px; }
+  .pin { position:absolute; top:10px; right:12px; width:38px; height:38px; display:grid; place-items:center; background:var(--lemon); border:2px solid var(--ink); border-radius:50%; font-size:20px; box-shadow:2px 2px 0 var(--ink); }
+  .card-body { padding:16px 18px 20px; display:grid; gap:6px; }
+
+  .about { display:grid; grid-template-columns:repeat(6,1fr); gap:22px; }
+  .about .box { background:var(--bg); color:var(--fg, var(--ink)); border:var(--border); border-radius:20px; box-shadow:5px 5px 0 var(--ink); padding:22px 24px; transform:rotate(var(--r)); }
+  .about .box h3 { font-size:1.6rem; margin-bottom:10px; }
+  .about .box p { font-size:.98rem; line-height:1.55; font-weight:400; }
+  .about .box a { color:inherit; font-weight:700; }
+  .b-hi { grid-column:span 2; } .b-media { grid-column:span 4; }
+  .b-work { grid-column:span 3; } .b-games { grid-column:span 3; }
+  .b-now { grid-column:span 2; } .b-off { grid-column:span 4; }
+  .sub { margin:44px 0 16px; }
+  .stickers { list-style:none; padding:0; display:flex; flex-wrap:wrap; gap:12px; }
+  .stickers li { background:#fff; border:2px solid var(--ink); border-radius:10px; padding:8px 16px; font-weight:700; box-shadow:3px 3px 0 var(--ink); }
+  .stickers li:nth-child(3n+1) { transform:rotate(-1.5deg); }
+  .stickers li:nth-child(3n+2) { transform:rotate(1.2deg); }
+  .stickers a { text-decoration:none; }
+
+  .cv { display:grid; grid-template-columns:1fr 1fr; gap:28px; }
+  .panel { background:#fff; border:var(--border); border-radius:18px; padding:28px; box-shadow:var(--shadow); }
+  .panel h3 { margin-bottom:16px; }
+  .panel h3:not(:first-child) { margin-top:30px; }
+  .panel p { margin-bottom:14px; }
+
+  .contact { margin-top:110px; background:var(--grape); color:#fff; border:var(--border); border-radius:28px; padding:56px 40px; box-shadow:10px 10px 0 var(--ink); }
+  .contact h2 { margin:0; }
+  .contact-links { display:flex; flex-wrap:wrap; gap:14px; margin-top:28px; }
+  .contact .btn { color:var(--ink); }
+
+  @media (max-width:640px) {
+    .filters { flex-wrap:nowrap; overflow-x:auto; margin:0 -24px 28px; padding:4px 24px 10px; scrollbar-width:none; }
+    .filters a { flex:none; }
+    .grid { grid-template-columns:1fr; }
+    .sticker { left:-8px; }
+  }
+  @media (max-width:800px) { .hero, .cv { grid-template-columns:1fr; } .about { grid-template-columns:1fr; } .about .box { grid-column:auto; } .me-wrap { order:-1; max-width:260px; } .contact { padding:36px 24px; } }
+</style>

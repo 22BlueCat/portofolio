@@ -1,0 +1,79 @@
+---
+const {
+  title = 'Flaviu Muresanu (Mure) | games, video, content',
+  description = 'Game design student at ITU Copenhagen. Games, video editing, social media, editorial and research.',
+  image = '/images/me.webp',
+} = Astro.props;
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {Astro.site && <meta property="og:image" content={new URL(image, Astro.site).href} />}
+    <meta name="theme-color" content="#EEF0FF" />
+  </head>
+  <body>
+    <header class="wrap nav">
+      <a href="/" class="logo" aria-label="Flaviu Muresanu, home"><span>Flaviu</span> Muresanu</a>
+      <nav>
+        <a href="/#about">About</a>
+        <a href="/#work">Work</a>
+        <a href="/#cv">CV</a>
+        <a href="/#contact" class="nav-cta">Say hi</a>
+      </nav>
+    </header>
+    <main class="wrap"><slot /></main>
+    <footer class="wrap">Made by Flaviu Muresanu in Copenhagen, {new Date().getFullYear()}</footer>
+  </body>
+</html>
+
+<style is:global>
+@font-face{font-family:"Bricolage Grotesque";font-display:swap;font-weight:200 800;font-stretch:75% 100%;src:url(/fonts/bricolage-grotesque-latin-ext-standard-normal.woff2) format("woff2-variations");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Bricolage Grotesque";font-display:swap;font-weight:200 800;font-stretch:75% 100%;src:url(/fonts/bricolage-grotesque-latin-standard-normal.woff2) format("woff2-variations");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+  :root {
+    --paper:#EEF0FF; --ink:#1A1340; --soft:#5B5683; --grape:#6C4CF5; --pink:#FF6FB5; --lemon:#FFD23F;
+    --shadow:5px 5px 0 var(--ink); --border:3px solid var(--ink);
+  }
+  * { box-sizing:border-box; margin:0; }
+  html { scroll-behavior:smooth; }
+  body { background:var(--paper); color:var(--ink); font:400 17px/1.6 'Bricolage Grotesque', system-ui, sans-serif; font-optical-sizing:auto; }
+  a { color:inherit; }
+  a:focus-visible, button:focus-visible { outline:3px solid var(--grape); outline-offset:3px; }
+  img, video, iframe { max-width:100%; display:block; }
+  img[src*="crowncup/gameplay"], img[src*="thin-ice"] { image-rendering:pixelated; }
+  .wrap { max-width:1160px; margin:0 auto; padding:0 24px; }
+  h1, h2, h3 { font-weight:800; font-stretch:80%; line-height:.95; letter-spacing:-0.01em; }
+  h1 { font-size:clamp(3rem,9vw,7.2rem); }
+  h2 { font-size:clamp(2.2rem,5vw,3.6rem); margin:110px 0 28px; }
+  h3 { font-size:1.45rem; line-height:1.05; }
+  .mute { color:var(--soft); }
+  .small { font-size:14px; }
+
+  .nav { display:flex; justify-content:space-between; align-items:center; padding-top:22px; padding-bottom:22px; }
+  .logo { font-weight:800; font-size:1.35rem; white-space:nowrap; text-decoration:none; background:var(--lemon); border:var(--border); box-shadow:3px 3px 0 var(--ink); padding:2px 10px; border-radius:10px; }
+  .logo span { color:var(--grape); }
+  .nav nav { display:flex; gap:22px; align-items:center; }
+  .nav nav a { text-decoration:none; font-weight:600; }
+  .nav nav a:hover { color:var(--grape); }
+
+  .btn, .nav-cta { display:inline-block; font-weight:700; text-decoration:none; padding:10px 20px; border:var(--border); border-radius:12px; background:var(--lemon); box-shadow:var(--shadow); transition:transform .08s, box-shadow .08s; }
+  .btn:hover, .nav-cta:hover { transform:translate(2px,2px); box-shadow:3px 3px 0 var(--ink); }
+  .btn:active, .nav-cta:active { transform:translate(5px,5px); box-shadow:0 0 0 var(--ink); }
+  .btn.alt { background:#fff; }
+  .nav-cta { padding:6px 14px; box-shadow:3px 3px 0 var(--ink); }
+
+  @media (max-width:520px) {
+    .logo { font-size:1.05rem; padding:2px 8px; }
+    .nav nav a[href="/#about"] { display:none; }
+    .nav nav { gap:14px; font-size:15px; }
+    .nav nav a[href="/#cv"] { display:none; }
+    h2 { margin-top:80px; }
+  }
+  footer { padding:90px 24px 40px; color:var(--soft); font-size:14px; }
+  @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } html { scroll-behavior:auto; } }
+</style>

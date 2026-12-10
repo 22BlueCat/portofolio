@@ -1,0 +1,191 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getCollection, render } from 'astro:content';
+import { CAT_COLOR } from '../../categories';
+
+export async function getStaticPaths() {
+  const projects = (await getCollection('projects')).sort((a, b) => Number(b.data.featured) - Number(a.data.featured) || a.data.order - b.data.order);
+  return projects.map((p, i) => ({
+    params: { id: p.id },
+    props: { p, prev: projects[(i - 1 + projects.length) % projects.length], next: projects[(i + 1) % projects.length] },
+  }));
+}
+const { p, prev, next } = Astro.props;
+const { Content } = await render(p);
+const d = p.data;
+
+// Turn a pasted Instagram / TikTok / YouTube link into the right embed.
+const embed = (url: string) => {
+  if (url.includes('instagram.com')) return { kind: 'ig', url, id: url.match(/\/(?:p|reel)\/([\w-]+)/)?.[1] };
+  if (url.includes('facebook.com')) return { kind: 'fb', url };
+  if (url.includes('tiktok.com')) return { kind: 'tt', url, id: url.match(/video\/(\d+)/)?.[1] };
+  const yt = url.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
+  if (yt) return { kind: 'yt', url, id: yt[1] };
+  return { kind: 'link', url };
+};
+const embeds = d.embeds.map(embed);
+// Lightweight YouTube: shows only the thumbnail; the real player loads when clicked.
+const ytFacade = (id: string) => `<style>*{margin:0}a,img{position:absolute;inset:0;width:100%;height:100%}img{object-fit:cover}span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:72px;height:50px;border-radius:14px;background:#ff0033;color:#fff;font:28px/50px sans-serif;text-align:center}</style><a href="https://www.youtube-nocookie.com/embed/${id}?autoplay=1"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt=""><span>▶</span></a>`;
+
+// Portrait images in the gallery take two rows, so spreads and single pages fit together.
+import sharp from 'sharp';
+// Covers wider than 16:9 (team photos) show whole instead of being cropped.
+const cm = d.cover ? await sharp(`public${d.cover}`).metadata() : null;
+const wideCover = !!cm && (cm.width ?? 0) / (cm.height ?? 1) > 16 / 9;
+const gallery = await Promise.all(d.gallery.map(async (src) => {
+  const m = await sharp(`public${src}`).metadata();
+  return { src, w: m.width, h: m.height, tall: (m.height ?? 0) > (m.width ?? 0) };
+}));
+---
+<Base title={`${d.title} | Flaviu Muresanu`} description={d.summary} image={d.cover}>
+  <div style={`--c:${CAT_COLOR[d.category]}`}>
+    <a href="/#work" class="back">← All work</a>
+    <header class="head">
+      <span class="tag">{d.category}</span>
+      <h1>{d.title}</h1>
+      <p class="lead">{d.summary}</p>
+      <dl class="facts">
+        <div><dt>Where</dt><dd>{d.where}, {d.year}</dd></div>
+        {d.role && <div><dt>Role</dt><dd>{d.role}</dd></div>}
+        {d.team && <div><dt>Team</dt><dd>{d.team}</dd></div>}
+        {d.time && <div><dt>Time</dt><dd>{d.time}</dd></div>}
+        {d.tools.length > 0 && <div><dt>Tools</dt><dd>{d.tools.join(', ')}</dd></div>}
+      </dl>
+    </header>
+
+    {d.play && (
+      <div class="media">
+        <iframe src={d.play} title={`Play ${d.title}`} loading="lazy" class="game"></iframe>
+        <p class="mute small hint">Click the game, then use the arrow keys. <a href={d.play} target="_blank">Play full screen</a></p>
+      </div>
+    )}
+    {d.youtube && <div class="media"><iframe class="vid" src={`https://www.youtube.com/embed/${d.youtube}`} title={d.title} allowfullscreen></iframe></div>}
+    {d.video && <div class="media"><video class="vid" src={d.video} controls preload="none" poster={d.cover}></video></div>}
+    {!d.youtube && !d.video && !d.play && d.cover && <div class="media"><img src={d.cover} alt={d.title} class="vid" style={wideCover ? "aspect-ratio:auto" : undefined} /></div>}
+
+    {d.stats.length > 0 && (
+      <div class="stats">
+        {d.stats.map((st) => (
+          <div class="stat"><b>{st.value}</b><span>{st.label}</span>{st.note && <small>{st.note}</small>}</div>
+        ))}
+      </div>
+    )}
+
+    <article><Content /></article>
+
+    {d.people.length > 0 && (
+      <div class="people">
+        {d.people.map((pp) => (
+          <a href={pp.url} target="_blank" class="person">
+            <span class="avatar">{pp.name.slice(0, 1)}</span>
+            <span><b>{pp.name}</b>{pp.followers && <span class="mute small">{pp.followers}</span>}{pp.note && <span class="small">{pp.note}</span>}</span>
+          </a>
+        ))}
+      </div>
+    )}
+
+    {d.posts.length > 0 && (
+      <div class="posts">
+        {d.posts.map((p) => (
+          <a href={p.url} target="_blank" rel="noopener" class="post">
+            <img src={p.img} alt="" loading="lazy" decoding="async" />
+            {p.reel && <span class="badge">▶ Reel</span>}
+            <span class="likes">♥ {p.likes} likes</span>
+          </a>
+        ))}
+      </div>
+    )}
+    {embeds.length > 0 && (
+      <div class="embeds">
+        {embeds.map((e) =>
+          e.kind === 'ig' ? <iframe class="ig" src={`https://www.instagram.com/p/${e.id}/embed`} title="Instagram post" loading="lazy"></iframe>
+          : e.kind === 'tt' ? <iframe class="ig" src={`https://www.tiktok.com/embed/v2/${e.id}`} title="TikTok video" loading="lazy" allowfullscreen></iframe>
+          : e.kind === 'fb' ? <iframe class="yt" src={`https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(e.url)}&show_text=false&width=560`} title="Facebook video" allowfullscreen loading="lazy"></iframe>
+          : e.kind === 'yt' ? <iframe class="yt" title="YouTube video" loading="lazy" allowfullscreen allow="autoplay; encrypted-media"
+              srcdoc={ytFacade(e.id!)}></iframe>
+          : <a href={e.url} target="_blank" class="btn alt">{e.url}</a>
+        )}
+      </div>
+    )}
+
+    {d.logos.length > 0 && (
+      <ul class="logos">
+        {d.logos.map((l) => <li>{l.src ? <img src={l.src} alt={l.name} title={l.name} /> : l.name}</li>)}
+      </ul>
+    )}
+
+    {d.gallery.length > 0 && (
+      <div class:list={['gallery', { 'wide-first': gallery.length % 2 === 1 || gallery.some((g) => g.tall) }]}>{gallery.map((g) => <img src={g.src} alt="" loading="lazy" decoding="async" width={g.w} height={g.h} class:list={{ tall: g.tall }} />)}</div>
+    )}
+
+    {d.links.length > 0 && (
+      <p class="links">{d.links.map((l) => <a href={l.url} target="_blank" class="btn">{l.label}</a>)}</p>
+    )}
+  </div>
+
+  <nav class="more" aria-label="More projects">
+    {[['Previous', prev], ['Next', next]].map(([label, q]: any) => (
+      <a href={`/projects/${q.id}/`} class="more-card" style={`--c:${CAT_COLOR[q.data.category]}`}>
+        {q.data.cover && <img src={q.data.cover} alt="" loading="lazy" decoding="async" width="160" height="100" />}
+        <span><small>{label}</small><b>{q.data.title}</b></span>
+      </a>
+    ))}
+  </nav>
+</Base>
+
+<style>
+  .back { display:inline-block; margin-top:8px; font-weight:700; text-decoration:none; }
+  .head { margin:28px 0 36px; padding:40px; background:var(--c); color:#fff; border:var(--border); border-radius:28px; box-shadow:10px 10px 0 var(--ink); }
+  .head h1 { font-size:clamp(2.6rem,7vw,5.4rem); text-shadow:4px 4px 0 var(--ink); margin-top:14px; }
+  .tag { background:#fff; color:var(--ink); font-size:14px; font-weight:700; padding:4px 12px; border:2px solid var(--ink); border-radius:999px; }
+  .lead { font-size:1.25rem; max-width:36em; margin:18px 0 26px; }
+  .facts { display:flex; flex-wrap:wrap; gap:14px 44px; }
+  .facts dt { font-size:14px; opacity:.8; }
+  .facts dd { margin:0; font-weight:700; }
+  .media { margin-bottom:40px; }
+  .vid, .game { width:100%; aspect-ratio:16/9; border:var(--border); border-radius:18px; box-shadow:var(--shadow); object-fit:cover; background:#000; }
+  .game { aspect-ratio:16/10; }
+  .hint { margin-top:12px; }
+  article { max-width:42em; font-size:1.08rem; }
+  article :global(p), article :global(ul), article :global(ol) { margin-bottom:16px; }
+  article :global(h2) { font-size:1.8rem; margin:40px 0 12px; }
+  article :global(li) { margin-bottom:6px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:18px; margin:0 0 44px; }
+  .stat { background:#fff; border:var(--border); border-radius:16px; padding:18px 20px; box-shadow:5px 5px 0 var(--c); display:grid; gap:2px; }
+  .stat b { font-size:2.8rem; font-weight:800; font-stretch:80%; line-height:1; }
+  .stat span { font-weight:600; }
+  .stat small { color:var(--soft); }
+  .people { display:grid; grid-template-columns:repeat(4,1fr); gap:18px; margin-top:40px; }
+  @media (max-width:860px) { .people { grid-template-columns:repeat(2,1fr); } }
+  .person { display:flex; gap:14px; align-items:center; text-decoration:none; background:#fff; border:var(--border); border-radius:16px; padding:14px; box-shadow:var(--shadow); }
+  .person > span:last-child { display:grid; }
+  .avatar { flex:none; width:56px; height:56px; border-radius:50%; background:var(--c); color:#fff; border:3px solid var(--ink); display:grid; place-items:center; font-weight:800; font-size:1.5rem; }
+  .posts { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:44px; }
+  .post { position:relative; display:block; aspect-ratio:4/5; border:var(--border); border-radius:16px; overflow:hidden; box-shadow:4px 4px 0 var(--ink); transition:transform .08s, box-shadow .08s; }
+  .post:hover { transform:translate(2px,2px); box-shadow:2px 2px 0 var(--ink); }
+  .post img { width:100%; height:100%; object-fit:cover; display:block; }
+  .post .badge, .post .likes { position:absolute; left:10px; background:#fff; color:var(--ink); border:var(--border); border-radius:999px; padding:3px 10px; font-weight:700; font-size:.85rem; }
+  .post .badge { top:10px; }
+  .post .likes { bottom:10px; }
+  @media (max-width:640px) { .posts { grid-template-columns:1fr; } }
+  .embeds { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:24px; margin-top:44px; align-items:start; }
+  .embeds :global(blockquote) { margin:0 !important; min-width:0 !important; }
+  .ig { width:100%; height:620px; border:var(--border); border-radius:14px; box-shadow:var(--shadow); background:#fff; }
+  .yt { width:100%; aspect-ratio:16/9; border:var(--border); border-radius:14px; box-shadow:var(--shadow); }
+  .logos { list-style:none; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:16px; margin-top:44px; }
+  .logos li { background:#fff; border:2px solid var(--ink); border-radius:14px; height:96px; display:grid; place-items:center; padding:14px; font-weight:700; text-align:center; box-shadow:3px 3px 0 var(--ink); }
+  .logos img { max-height:64px; width:auto; object-fit:contain; }
+  .gallery { display:grid; grid-template-columns:1fr 1fr; gap:26px; margin-top:48px; grid-auto-flow:dense; }
+  .gallery img { border:var(--border); border-radius:14px; box-shadow:var(--shadow); width:100%; height:100%; object-fit:cover; }
+  .gallery.wide-first img:first-child:not(.tall) { grid-column:1 / -1; }
+  .gallery img.tall { grid-row:span 2; }
+  .more { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:90px; }
+  .more-card { display:flex; align-items:center; gap:16px; text-decoration:none; background:#fff; border:var(--border); border-radius:18px; padding:12px; box-shadow:var(--shadow); transition:transform .1s, box-shadow .1s; }
+  .more-card:hover { transform:translate(-3px,-3px); box-shadow:8px 8px 0 var(--c); }
+  .more-card:last-child { flex-direction:row-reverse; text-align:right; }
+  .more-card img { width:120px; aspect-ratio:16/10; object-fit:cover; border:2px solid var(--ink); border-radius:10px; }
+  .more-card small { display:block; color:var(--soft); }
+  .more-card b { font-size:1.2rem; }
+  .links { margin-top:44px; display:flex; flex-wrap:wrap; gap:14px; }
+  @media (max-width:700px) { .stat b { font-size:2.2rem; } .head { padding:26px; } .gallery, .more { grid-template-columns:1fr; } .more-card img { width:90px; } }
+</style>
