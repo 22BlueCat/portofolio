@@ -19,6 +19,8 @@ const projects = defineCollection({
     cover: z.string().optional(),   // "/images/x/cover.jpg"
     gallery: z.array(z.string()).default([]),
     youtube: z.string().optional(), // YouTube video ID only
+    videoTall: z.boolean().default(false), // portrait phone video
+    poster: z.string().optional(),
     video: z.string().optional(),   // "/videos/x.mp4"
     play: z.string().optional(),    // playable HTML build, "/games/x.html"
     // Big number tiles, e.g. { label: 'Instagram followers', value: '4.2k', note: 'from 300' }

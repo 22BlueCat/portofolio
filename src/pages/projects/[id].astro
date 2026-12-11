@@ -60,7 +60,7 @@ const gallery = await Promise.all(d.gallery.map(async (src) => {
       </div>
     )}
     {d.youtube && <div class="media"><iframe class="vid" src={`https://www.youtube.com/embed/${d.youtube}`} title={d.title} allowfullscreen></iframe></div>}
-    {d.video && <div class="media"><video class="vid" src={d.video} controls preload="none" poster={d.cover}></video></div>}
+    {d.video && <div class="media"><video class:list={["vid", { tall: d.videoTall }]} src={d.video} controls preload="none" poster={d.poster ?? d.cover}></video></div>}
     {!d.youtube && !d.video && !d.play && d.cover && <div class="media"><img src={d.cover} alt={d.title} class="vid" style={wideCover ? "aspect-ratio:auto" : undefined} /></div>}
 
     {d.stats.length > 0 && (
@@ -143,6 +143,7 @@ const gallery = await Promise.all(d.gallery.map(async (src) => {
   .facts dt { font-size:14px; opacity:.8; }
   .facts dd { margin:0; font-weight:700; }
   .media { margin-bottom:40px; }
+  .vid.tall { aspect-ratio:9/16; width:auto; max-width:100%; height:min(80vh,720px); display:block; margin:0 auto; }
   .vid, .game { width:100%; aspect-ratio:16/9; border:var(--border); border-radius:18px; box-shadow:var(--shadow); object-fit:cover; background:#000; }
   .game { aspect-ratio:16/10; }
   .hint { margin-top:12px; }

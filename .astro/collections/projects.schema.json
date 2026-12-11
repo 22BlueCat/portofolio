@@ -59,6 +59,13 @@
     "youtube": {
       "type": "string"
     },
+    "videoTall": {
+      "default": false,
+      "type": "boolean"
+    },
+    "poster": {
+      "type": "string"
+    },
     "video": {
       "type": "string"
     },
